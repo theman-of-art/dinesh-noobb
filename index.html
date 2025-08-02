@@ -1,0 +1,237 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Mayuresh vs Dinesh Bot</title>
+  <style>
+    body {
+      margin: 0;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      height: 100vh;
+      background: linear-gradient(to bottom, #87ceeb, #fff);
+      font-family: Arial, sans-serif;
+    }
+    canvas {
+      border: 3px solid black;
+      background: #cce7ff;
+      width: 95vw;
+      height: 60vh;
+    }
+    .btn {
+      margin-top: 15px;
+      padding: 20px 40px;
+      font-size: 24px;
+      font-weight: bold;
+      color: white;
+      border: none;
+      border-radius: 16px;
+      cursor: pointer;
+      transition: transform 0.2s;
+    }
+    #jumpBtn {
+      background: linear-gradient(45deg, #ff4b2b, #ff416c);
+      display: none;
+    }
+    #restartBtn {
+      background: linear-gradient(45deg, #2bff65, #1cb56c);
+      display: none;
+    }
+    #starBtn {
+      background: linear-gradient(45deg, gold, orange);
+      display: inline-block;
+    }
+    .btn:hover {
+      transform: scale(1.1);
+    }
+  </style>
+</head>
+<body>
+  <canvas id="gameCanvas"></canvas>
+  <button id="starBtn" class="btn">⭐ START GAME</button>
+  <button id="jumpBtn" class="btn">JUMP</button>
+  <button id="restartBtn" class="btn">RESTART</button>
+
+  <!-- Only Game Over Music -->
+  <audio id="gameOverMusic" src="gameover.mp3" loop></audio>
+
+  <script>
+    const canvas = document.getElementById("gameCanvas");
+    const ctx = canvas.getContext("2d");
+    const jumpBtn = document.getElementById("jumpBtn");
+    const restartBtn = document.getElementById("restartBtn");
+    const starBtn = document.getElementById("starBtn");
+    const gameOverMusic = document.getElementById("gameOverMusic");
+
+    canvas.width = window.innerWidth * 0.95;
+    canvas.height = window.innerHeight * 0.6;
+
+    let player, obstacles, frame, score, gameOver, gameStarted = false;
+    let musicPlayed = false;
+
+    const dineshImg = new Image();
+    dineshImg.src = "dinshe.jpg"; 
+
+    function initGame() {
+      const scale = canvas.width / 600;
+      player = {
+        x: 50 * scale,
+        y: canvas.height - 100 * scale,
+        width: 40 * scale,
+        height: 60 * scale,
+        dy: 0,
+        gravity: 0.9 * scale,
+        jumpPower: -15 * scale,
+        grounded: true
+      };
+      obstacles = [];
+      frame = 0;
+      score = 0;
+      gameOver = false;
+      gameStarted = true;
+      musicPlayed = false;
+      restartBtn.style.display = "none";
+      starBtn.style.display = "none";
+      jumpBtn.style.display = "inline-block";
+
+      // Stop Game Over music if it was playing
+      gameOverMusic.pause();
+      gameOverMusic.currentTime = 0;
+
+      gameLoop();
+    }
+
+    function drawPlayer() {
+      ctx.fillStyle = "red";
+      ctx.fillRect(player.x, player.y, player.width, player.height);
+      ctx.fillStyle = "black";
+      ctx.font = `${14 * (canvas.width / 600)}px Arial`;
+      ctx.fillText("Mayuresh", player.x - 10, player.y - 5);
+    }
+
+    function drawObstacles() {
+      obstacles.forEach(ob => {
+        if (dineshImg.complete) {
+          ctx.drawImage(dineshImg, ob.x, ob.y, ob.width, ob.height);
+        }
+        ctx.fillStyle = "black";
+        ctx.font = `${12 * (canvas.width / 600)}px Arial`;
+        ctx.fillText("Dinesh Bot", ob.x, ob.y - 5);
+      });
+    }
+
+    function updateObstacles() {
+      const scale = canvas.width / 600;
+      if (frame % 100 === 0) {
+        obstacles.push({ 
+          x: canvas.width, 
+          y: canvas.height - 100 * scale, 
+          width: 50 * scale, 
+          height: 80 * scale 
+        });
+      }
+      obstacles.forEach(ob => ob.x -= 3 * scale); 
+      obstacles = obstacles.filter(ob => ob.x + ob.width > 0);
+    }
+
+    function checkCollision() {
+      for (let ob of obstacles) {
+        if (
+          player.x < ob.x + ob.width &&
+          player.x + player.width > ob.x &&
+          player.y < ob.y + ob.height &&
+          player.y + player.height > ob.y
+        ) {
+          gameOver = true;
+        }
+      }
+    }
+
+    function drawScore() {
+      ctx.fillStyle = "black";
+      ctx.font = `${22 * (canvas.width / 600)}px Arial`;
+      ctx.fillText("Score: " + score, 20, 30);
+    }
+
+    function updatePlayer() {
+      player.y += player.dy;
+      player.dy += player.gravity;
+
+      if (player.y + player.height >= canvas.height - 20) {
+        player.y = canvas.height - 20 - player.height;
+        player.dy = 0;
+        player.grounded = true;
+      }
+    }
+
+    function jump() {
+      if (player.grounded) {
+        player.dy = player.jumpPower;
+        player.grounded = false;
+      }
+    }
+
+    function gameLoop() {
+      if (!gameStarted) {
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+        ctx.fillStyle = "black";
+        ctx.font = `${28 * (canvas.width / 600)}px Arial`;
+        ctx.fillText("⭐ Tap START to play, Mayuresh!", canvas.width/8, canvas.height/2);
+        return;
+      }
+
+      if (gameOver) {
+        ctx.fillStyle = "black";
+        ctx.font = `${32 * (canvas.width / 600)}px Arial`;
+        ctx.fillText("Game Over!", canvas.width/2.8, canvas.height/2);
+
+        restartBtn.style.display = "inline-block";
+        jumpBtn.style.display = "none";
+
+        // Play Game Over music once
+        if (!musicPlayed) {
+          musicPlayed = true;
+          gameOverMusic.currentTime = 0;
+          gameOverMusic.play();
+        }
+
+        return;
+      }
+
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+      ctx.fillStyle = "#654321";
+      ctx.fillRect(0, canvas.height - 30, canvas.width, 30);
+
+      updatePlayer();
+      updateObstacles();
+      checkCollision();
+      drawPlayer();
+      drawObstacles();
+      drawScore();
+
+      frame++;
+      score = Math.floor(frame / 5);
+
+      requestAnimationFrame(gameLoop);
+    }
+
+    document.addEventListener("keydown", e => {
+      if (e.code === "Space" && gameStarted) jump();
+    });
+
+    jumpBtn.addEventListener("click", jump);
+    restartBtn.addEventListener("click", initGame);
+    starBtn.addEventListener("click", initGame);
+
+    canvas.addEventListener("touchstart", () => {
+      if (gameStarted) jump();
+    });
+
+    gameLoop();
+  </script>
+</body>
+</html>
